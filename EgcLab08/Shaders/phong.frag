@@ -27,7 +27,23 @@ void main()
     //   - pozitia este vWorldPos, culoarea proprie vBase;
     //   - normala vine interpolata: N = normalize(vNormal) (de ce? sectiunea 5.2);
     //   - rezultatul merge direct in FragColor.
-    vec3 color = vBase;
+    vec3 N = normalize(vNormal);
+    vec3 L = normalize(uLightPos - vWorldPos);
+    float diffuse = max(dot(N, L), 0.0);
+
+    vec3 ambient = uKa * vBase;
+    vec3 diff = uKd * diffuse * vBase * uLightColor;
+
+    vec3 spec = vec3(0.0);
+    if (diffuse > 0.0)
+    {
+        vec3 V = normalize(uViewPos - vWorldPos);
+        vec3 R = reflect(-L, N);
+        float specular = pow(max(dot(R, V), 0.0), uShininess);
+        spec = uKs * specular * uLightColor;
+    }
+
+    vec3 color = ambient + diff + spec;
 
     // TODO 8.6* (facultativ): (a) cu uBlinn = true, specular = pow(max(dot(N, H), 0.0), 4.0 * uShininess),
     //   unde H = normalize(L + V); (b) atenuarea 1 / (kc + kl * d + kq * d * d), cu (kc, kl, kq) = uAttenuation,
