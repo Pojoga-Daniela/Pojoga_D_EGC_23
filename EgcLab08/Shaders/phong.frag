@@ -38,16 +38,30 @@ void main()
     if (diffuse > 0.0)
     {
         vec3 V = normalize(uViewPos - vWorldPos);
-        vec3 R = reflect(-L, N);
-        float specular = pow(max(dot(R, V), 0.0), uShininess);
+        float specular;
+        if (uBlinn)
+        {
+            vec3 H = normalize(L + V);
+            specular = pow(max(dot(N, H), 0.0), 4.0 * uShininess);
+        }
+        else
+        {
+            vec3 R = reflect(-L, N);
+            specular = pow(max(dot(R, V), 0.0), uShininess);
+        }
         spec = uKs * specular * uLightColor;
     }
 
-    vec3 color = ambient + diff + spec;
+    
 
     // TODO 8.6* (facultativ): (a) cu uBlinn = true, specular = pow(max(dot(N, H), 0.0), 4.0 * uShininess),
     //   unde H = normalize(L + V); (b) atenuarea 1 / (kc + kl * d + kq * d * d), cu (kc, kl, kq) = uAttenuation,
     //   aplicata componentelor difuza si speculara (sectiunea 6).
+
+    float d = length(uLightPos - vWorldPos);
+    float attenuation = 1.0 / (uAttenuation.x + uAttenuation.y * d + uAttenuation.z * d * d);
+
+    vec3 color = ambient + attenuation * (diff + spec);
 
     FragColor = vec4(color, 1.0);
 }
